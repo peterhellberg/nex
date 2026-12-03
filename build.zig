@@ -58,10 +58,10 @@ pub fn build(b: *std.Build) void {
     }
 
     // ---- host -------------------------------------------------------------
-    const wasmz_dep = b.lazyDependency("wasmz", .{
+    const wasmz_dep = b.dependency("wasmz", .{
         .target = target,
         .optimize = optimize,
-    }) orelse return;
+    });
     // wasmz's exported module doesn't set its own optimize, so match the host.
     const wasmz_mod = wasmz_dep.module("wasmz");
     wasmz_mod.optimize = optimize;
