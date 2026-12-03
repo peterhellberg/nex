@@ -42,7 +42,7 @@ Timing, input and synth are bypassed so frame hashes match the other vex hosts. 
 ## Layout
 
 - `src/main.zig` - CLI, cart loading/reload, main loop
-- `src/cart.zig` - wasm3 runtime and the generated `env` import table
+- `src/cart.zig` - wasmz runtime and the generated `env` import table
 - `src/gfx.zig`, `src/font.zig` - framebuffer and drawing primitives
 - `src/input.zig`, `src/synth.zig`, `src/Console.zig` - cart-visible state
 - `src/backend.zig`, `src/backends/` - platform backends

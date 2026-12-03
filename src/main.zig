@@ -160,7 +160,7 @@ fn loadCart(gpa: std.mem.Allocator, io: std.Io, path: []const u8) !Cart {
         return err;
     };
     errdefer gpa.free(wasm);
-    return Cart.load(wasm, &console);
+    return Cart.load(gpa, io, wasm, &console);
 }
 
 const Loaded = struct { cart: Cart, signature: u64 };
