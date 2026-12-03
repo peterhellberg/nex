@@ -25,20 +25,27 @@ title_dirty: bool = false,
 
 fn initTitle() [128:0]u8 {
     var b: [128:0]u8 = @splat(0);
+
     @memcpy(b[0..default_title.len], default_title);
+
     return b;
 }
 
 pub fn reset(c: *Console) void {
     c.gfx.reset();
+
     c.input = .{};
+
     if (c.synth) |s| s.clear();
 }
 
 pub fn setTitle(c: *Console, s: []const u8) void {
     const n = @min(s.len, c.title_buf.len);
+
     @memcpy(c.title_buf[0..n], s[0..n]);
+
     if (n < c.title_buf.len) c.title_buf[n] = 0;
+
     c.title_dirty = true;
 }
 
