@@ -35,6 +35,7 @@ const Synth = @import("synth.zig").Synth;
 const Cart = @import("cart.zig").Cart;
 const input_tape = @import("input_tape.zig");
 const build_options = @import("build_options");
+
 const Backend = if (std.mem.eql(u8, build_options.backend, "kitty"))
     @import("backends/kitty.zig").Backend
 else
@@ -62,7 +63,10 @@ const Options = struct {
 };
 
 fn usage() void {
-    std.debug.print("usage: {s} [-s scale] [-w] [-n frames] [-t] [--dump file] [-i tape] <cart.wasm>\n", .{if (std.mem.eql(u8, build_options.backend, "kitty")) "kex" else "nex"});
+    std.debug.print("usage: {s} " ++
+        "[-s scale] [-w] [-n frames] [-t] [--dump file] [-i tape] <cart.wasm>\n", .{
+        if (std.mem.eql(u8, build_options.backend, "kitty")) "kex" else "nex",
+    });
 }
 
 pub fn main(init: std.process.Init) !u8 {
@@ -194,7 +198,10 @@ fn loadCartStable(gpa: std.mem.Allocator, io: std.Io, path: []const u8) !Loaded 
 
         const sig = cart.signature();
 
-        if (sig != 0 and sig == fileSignature(gpa, io, path)) return .{ .cart = cart, .signature = sig };
+        if (sig != 0 and sig == fileSignature(gpa, io, path)) return .{
+            .cart = cart,
+            .signature = sig,
+        };
 
         cart.deinit(gpa);
     }
@@ -205,7 +212,13 @@ fn loadCartStable(gpa: std.mem.Allocator, io: std.Io, path: []const u8) !Loaded 
 /// Reload the cart into a fresh runtime and swap it in only if it loads and
 /// boots cleanly; otherwise every host state the candidate touched is put
 /// back and the running cart carries on. Returns true if the cart was replaced.
-fn reload(gpa: std.mem.Allocator, io: std.Io, cart: *Cart, path: []const u8, signature: *u64) bool {
+fn reload(
+    gpa: std.mem.Allocator,
+    io: std.Io,
+    cart: *Cart,
+    path: []const u8,
+    signature: *u64,
+) bool {
     const S = struct {
         var previous: Console.Snapshot = undefined;
     };
@@ -307,16 +320,29 @@ fn headless(io: std.Io, cart: *Cart, opts: Options, frames: u64) !u8 {
     try out.print("cart={s} frames={d} total-ms={d:.2} ms/frame={d:.3}\n", .{
         opts.cart_path, frames, ms, if (frames > 0) ms / @as(f64, @floatFromInt(frames)) else ms,
     });
-    try out.print("fb-changes={d} fnv1a64={x:0>16} mem={d}\n", .{ changes, prev, cart.memorySize() });
+
+    try out.print("fb-changes={d} fnv1a64={x:0>16} mem={d}\n", .{
+        changes,
+        prev,
+        cart.memorySize(),
+    });
 
     for (console.gfx.palette, 0..) |p, i| {
-        try out.print("palette[{X}]={X:0>2}{X:0>2}{X:0>2}\n", .{ i, p & 0xFF, (p >> 8) & 0xFF, (p >> 16) & 0xFF });
+        try out.print("palette[{X}]={X:0>2}{X:0>2}{X:0>2}\n", .{
+            i,
+            p & 0xFF,
+            (p >> 8) & 0xFF,
+            (p >> 16) & 0xFF,
+        });
     }
 
     try out.flush();
 
     if (opts.dump_path) |path| {
-        std.Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = console.gfx.bytes() }) catch {
+        std.Io.Dir.cwd().writeFile(io, .{
+            .sub_path = path,
+            .data = console.gfx.bytes(),
+        }) catch {
             std.debug.print("nex: cannot write {s}\n", .{path});
 
             return 1;
@@ -328,7 +354,14 @@ fn headless(io: std.Io, cart: *Cart, opts: Options, frames: u64) !u8 {
 
 // ---- platform loop ----------------------------------------------------------
 
-fn runWindow(gpa: std.mem.Allocator, io: std.Io, environ: std.process.Environ, cart: *Cart, opts: Options, initial_signature: u64) !void {
+fn runWindow(
+    gpa: std.mem.Allocator,
+    io: std.Io,
+    environ: std.process.Environ,
+    cart: *Cart,
+    opts: Options,
+    initial_signature: u64,
+) !void {
     var backend = try Backend.init(.{
         .console = &console,
         .synth = &synth,
