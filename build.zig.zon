@@ -9,10 +9,9 @@
             .hash = "raylib-6.0.0-whq8uDpYOAVcH_KyOZ0--nYF1dEsjdQ5r4e9R24UkQOi",
             .lazy = true,
         },
-        .wasm3 = .{
-            .url = "https://github.com/peterhellberg/wasm3/archive/66860a9072e2bf7dd01fa3bc1eae490515772341.tar.gz",
-            .hash = "N-V-__8AAOgArQBJTeiWMm30--7kFTPBKxaqoijyi-2md7uA",
-            .lazy = true,
+        .wasmz = .{
+            .url = "git+https://github.com/Ray-D-Song/wasmz.git#23e644925bed9fc3281bd935ef4f2b17622ade01",
+            .hash = "wasmz-0.1.8-5DVXdnP9MAAkcYwdI4uKgXJm84mEf84UjWj3-aNgJjcD",
         },
     },
     .paths = .{

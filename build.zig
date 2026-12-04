@@ -58,15 +58,16 @@ pub fn build(b: *std.Build) void {
     }
 
     // ---- host -------------------------------------------------------------
-    // Pass the mode down: wasm3's build.zig reads it with
-    // standardOptimizeOption(.{}), which aborts on a bare --release.
-    const wasm3_dep = b.lazyDependency("wasm3", .{
+    const wasmz_dep = b.dependency("wasmz", .{
         .target = target,
         .optimize = optimize,
-    }) orelse return;
+    });
+    // wasmz's exported module doesn't set its own optimize, so match the host.
+    const wasmz_mod = wasmz_dep.module("wasmz");
+    wasmz_mod.optimize = optimize;
 
     // Only the desktop backend compiles raylib (and its GL/X11/Wayland
-    // sources). The terminal backend needs just libc + wasm3.
+    // sources). The terminal backend needs just libc + wasmz.
     var rl_mod: ?*std.Build.Module = null;
     if (backend_kind == .raylib) {
         const raylib_dep = b.lazyDependency("raylib", .{
@@ -82,13 +83,6 @@ pub fn build(b: *std.Build) void {
         rl_mod = rl_c.createModule();
     }
 
-    const m3_c = b.addTranslateC(.{
-        .root_source_file = wasm3_dep.path("source/wasm3.h"),
-        .target = target,
-        .optimize = optimize,
-    });
-    m3_c.addIncludePath(wasm3_dep.path("source"));
-
     const options = b.addOptions();
     options.addOption([]const u8, "backend", @tagName(backend_kind));
 
@@ -100,11 +94,10 @@ pub fn build(b: *std.Build) void {
         .strip = optimize != .debug,
         .imports = &.{
             .{ .name = "build_options", .module = options.createModule() },
-            .{ .name = "m3", .module = m3_c.createModule() },
+            .{ .name = "wasmz", .module = wasmz_mod },
         },
     });
     if (rl_mod) |rl| host_mod.addImport("rl", rl);
-    addWasm3(host_mod, wasm3_dep);
     if (rl_mod != null) {
         const raylib_dep = b.lazyDependency("raylib", .{
             .target = target,
@@ -132,7 +125,7 @@ pub fn build(b: *std.Build) void {
 
     // ---- tests ------------------------------------------------------------
     // The core files don't touch raylib, so tests never compile it. cart.zig
-    // needs wasm3 for its bindings.
+    // needs wasmz for its bindings.
     const test_step = b.step("test", "Run unit tests");
     for ([_][]const u8{ "src/gfx.zig", "src/input.zig", "src/synth.zig", "src/input_tape.zig", "src/kitty_test.zig" }) |path| {
         const t = b.addTest(.{ .root_module = b.createModule(.{
@@ -148,9 +141,8 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = test_optimize,
         .link_libc = true,
-        .imports = &.{.{ .name = "m3", .module = m3_c.createModule() }},
+        .imports = &.{.{ .name = "wasmz", .module = wasmz_mod }},
     }) });
-    addWasm3(cart_tests.root_module, wasm3_dep);
     test_step.dependOn(&b.addRunArtifact(cart_tests).step);
 }
 
@@ -189,23 +181,6 @@ fn addCCart(b: *std.Build, name: []const u8, path: []const u8) *std.Build.Step.C
     cart.root_module.addIncludePath(b.path("."));
     cart.entry = .disabled;
     return cart;
-}
-
-/// wasm3 core interpreter only; the m3_api_* modules (WASI, libc, tracer)
-/// are skipped since the console supplies its own imports.
-fn addWasm3(mod: *std.Build.Module, dep: *std.Build.Dependency) void {
-    mod.addIncludePath(dep.path("source"));
-    mod.addCSourceFiles(.{
-        .root = dep.path("source"),
-        .files = &.{
-            "m3_bind.c",     "m3_code.c", "m3_compile.c", "m3_core.c",
-            "m3_env.c",      "m3_exec.c", "m3_function.c", "m3_info.c",
-            "m3_module.c",   "m3_parse.c", "m3_validate.c",
-        },
-        // 64-bit slots keep i64 constant stores aligned; with the default
-        // 32-bit slots UBSan traps on the first cart with an i64 const.
-        .flags = &.{ "-Dd_m3Use32BitSlots=0", "-fwrapv" },
-    });
 }
 
 /// Compile raylib (desktop GLFW backend) straight into the module and link

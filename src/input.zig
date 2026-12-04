@@ -44,8 +44,11 @@ pub const Input = struct {
 
 test "btnp fires once per press" {
     const std = @import("std");
+
     var in: Input = .{};
+
     in.held = 1 << 4;
+
     try std.testing.expect(in.btnp(4));
     in.endTick();
     try std.testing.expect(!in.btnp(4));
