@@ -10,8 +10,8 @@
             .lazy = true,
         },
         .wasmz = .{
-            .url = "git+https://github.com/Ray-D-Song/wasmz.git#18d9542c3b2b5185e0a81230b7c09acc8d235c78",
-            .hash = "wasmz-0.1.8-5DVXdgoTMQAWxhj7Y0_Jd_IJ-IPF-7vNWsGGFFdSEeFK",
+            .url = "git+https://github.com/Ray-D-Song/wasmz.git#23e644925bed9fc3281bd935ef4f2b17622ade01",
+            .hash = "wasmz-0.1.8-5DVXdnP9MAAkcYwdI4uKgXJm84mEf84UjWj3-aNgJjcD",
         },
     },
     .paths = .{
